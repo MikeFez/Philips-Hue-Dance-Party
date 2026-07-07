@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Philips Hue Dance Party</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Philips Hue Dance Party</h1>
+            <p class="subtitle">Sync your lights to music</p>
+        </header>
+
+        <main>
+            <div class="status-section">
+                <h2>Connection Status</h2>
+                <div class="status-grid">
+                    <div class="status-item">
+                        <span class="status-label">Philips Hue</span>
+                        <span id="hue-status" class="status-indicator status-disconnected">Not Configured</span>
+                        <button id="hue-connect-btn" class="btn-connect" onclick="openHueModal()" style="display: none;">
+                            Connect
+                        </button>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">Spotify</span>
+                        <span id="spotify-status" class="status-indicator status-disconnected">Not Configured</span>
+                        <button id="spotify-connect-btn-status" class="btn-connect" onclick="connectSpotify()" style="display: none;">
+                            Connect
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls-section">
+                <h2>Controls</h2>
+
+                <div id="spotify-connect-container" class="connect-container" style="display: none;">
+                    <p>Connect to Spotify to enable light sync</p>
+                    <button id="spotify-connect-btn" class="btn btn-primary">Connect to Spotify</button>
+                </div>
+
+                <div id="lights-select-container" class="connect-container" style="display: none;">
+                    <p>Configure which lights to sync (max 10)</p>
+                    <button id="open-lights-modal-btn" class="btn btn-primary" onclick="openLightsModal()">Select Lights</button>
+                </div>
+
+                <div id="sync-controls" class="sync-controls" style="display: none;">
+                    <div class="sync-status">
+                        <span id="sync-status-text">Sync is disabled</span>
+                    </div>
+                    <button id="toggle-sync-btn" class="btn btn-large btn-primary">Enable Sync</button>
+                </div>
+
+                <div id="now-playing" class="now-playing" style="display: none;">
+                    <h3>Now Playing</h3>
+                    <div class="track-info">
+                        <div class="track-name" id="track-name">-</div>
+                        <div class="track-artist" id="track-artist">-</div>
+                    </div>
+                </div>
+
+                <div id="error-message" class="error-message" style="display: none;"></div>
+            </div>
+
+            <div class="info-section">
+                <h2>How It Works</h2>
+                <ul>
+                    <li>Connect your Philips Hue bridge</li>
+                    <li>Click "Select Lights" to choose which lights to sync (max 10)</li>
+                    <li>Connect your Spotify account</li>
+                    <li>Start playing music on Spotify</li>
+                    <li>Click "Enable Sync" to start the light show</li>
+                    <li>Your selected lights will change colors while music plays</li>
+                </ul>
+                <p class="note">
+                    <strong>Note:</strong> Advanced beat detection is coming in a future update.
+                    Currently, lights change colors every 2-3 seconds while music is playing.
+                </p>
+            </div>
+        </main>
+
+        <footer>
+            <p>Made with lights and music</p>
+        </footer>
+    </div>
+
+    <!-- Hue Connection Modal -->
+    <div id="hue-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Connect to Philips Hue</h2>
+                <button class="modal-close" onclick="closeHueModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="hue-step-discover" class="modal-step">
+                    <p>Searching for Hue bridges on your network...</p>
+                    <div class="loader"></div>
+                </div>
+
+                <div id="hue-step-select" class="modal-step" style="display: none;">
+                    <p>Found bridges. Select one to connect:</p>
+                    <div id="bridge-list" class="bridge-list"></div>
+                    <div class="modal-actions">
+                        <button class="btn btn-secondary" onclick="closeHueModal()">Cancel</button>
+                    </div>
+                </div>
+
+                <div id="hue-step-pair" class="modal-step" style="display: none;">
+                    <p><strong>Press the button on your Hue bridge</strong></p>
+                    <p>You have 30 seconds to press the physical button on top of your Hue bridge.</p>
+                    <div class="bridge-illustration">
+                        <svg width="120" height="120" viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="50" fill="#E8F4F8" stroke="#667eea" stroke-width="2"/>
+                            <circle cx="60" cy="40" r="15" fill="#667eea" class="pulse"/>
+                            <text x="60" y="90" text-anchor="middle" fill="#667eea" font-size="12">Press Button</text>
+                        </svg>
+                    </div>
+                    <button id="connect-btn" class="btn btn-primary btn-large" onclick="attemptHueConnection()">
+                        I Pressed the Button
+                    </button>
+                </div>
+
+                <div id="hue-step-success" class="modal-step" style="display: none;">
+                    <div class="success-icon">✓</div>
+                    <h3>Successfully Connected!</h3>
+                    <p id="success-message"></p>
+                    <button class="btn btn-primary" onclick="closeHueModal()">Done</button>
+                </div>
+
+                <div id="hue-step-error" class="modal-step" style="display: none;">
+                    <div class="error-icon">✗</div>
+                    <h3>Connection Failed</h3>
+                    <p id="error-text"></p>
+                    <div class="modal-actions">
+                        <button class="btn btn-secondary" onclick="closeHueModal()">Cancel</button>
+                        <button class="btn btn-primary" onclick="retryHueConnection()">Try Again</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lights Selection Modal -->
+    <div id="lights-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Select Lights</h2>
+                <button class="modal-close" onclick="closeLightsModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="section-description">
+                    Choose which lights to include in the sync (maximum 10 for Entertainment API)
+                </p>
+                <div class="light-counter">
+                    <span id="light-count">0</span> / 10 lights selected
+                </div>
+                <div class="white-lights-toggle">
+                    <label>
+                        <input type="checkbox" id="show-white-lights" onchange="toggleWhiteLights()">
+                        Show white-only lights
+                    </label>
+                </div>
+                <div class="white-lights-toggle">
+                    <label>
+                        <input type="checkbox" id="show-areas" onchange="toggleAreas()">
+                        Show areas
+                    </label>
+                </div>
+                <div id="lights-list" class="lights-list">
+                    <!-- Lights will be loaded dynamically -->
+                </div>
+                <div class="lights-actions">
+                    <button id="select-all-btn" class="btn btn-secondary">Select All</button>
+                    <button id="deselect-all-btn" class="btn btn-secondary">Deselect All</button>
+                    <button id="refresh-lights-btn" class="btn btn-secondary" onclick="refreshLights()">Refresh</button>
+                    <button id="save-lights-btn" class="btn btn-primary">Save Selection</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
